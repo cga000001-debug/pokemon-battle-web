@@ -5,7 +5,7 @@ from app.deps import POKEMON_SERVICE
 
 battle_bp = Blueprint("battle", __name__)
 
-@battle_bp.route('/')
+@battle_bp.route('/', methods=["GET", "POST"])
 @login_requerido
 def battle():
     batalla = session.get("batalla")

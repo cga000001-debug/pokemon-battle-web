@@ -1,27 +1,54 @@
 from dataclasses import asdict, dataclass
+import random
 from app.models.participant import Participant
 from app.models.turn import Turn
+from app.util.exceptions import BattleIsOver, InvalidMoveError
 
 
 @dataclass
 class Battle():
     participants: list[Participant]
     turns: list[Turn]
-    winner: bool
+    winner: int
 
-    def attack(self, move_name):
-        attacker = 0
-        if self.turns:
-            attacker = not self.turns[-1].attacker
+    def attack(self, move_name):        
+        if self.is_over():
+            raise BattleIsOver()
 
-        if self.winner:
-            # Exception
-            return
-        if move_name not in [m["name"] for m in self.participants[not attacker].pokemon.moves]:
-            # Excepcion
-            return        
+        user = self.participants[0]
+        move_user = next((m for m in user.moves if m.name == move_name ), None)
+        if move_user is None:
+            raise InvalidMoveError();
 
+        rival = self.participants[1]
         
+
+        self.execute_attack(0,1, move_user)
+
+        if not self.is_over():
+            move_rival = random.choice(rival.moves)
+            self.execute_attack(1,0, move_rival)
+
+
+    def execute_attack(self, attacker_num, defender_num, move):
+
+        defender = self.participants[defender_num]
+
+        hit = move.accuracy is None or move.accuracy>= 0.5 
+        damage = self.calculate_damage(defender) if hit else 0
+        remaining_hp = max(0, self.current_hp(defender) - damage)
+
+        turno = Turn(number=len(self.turns) + 1, attacker=attacker_num, move=move, hit=hit, damage=damage, remaining_hp=remaining_hp)
+        self.turns.append(turno)
+
+        if (remaining_hp == 0):
+            self.winner = attacker_num
+
+    @staticmethod
+    def calculate_damage(defender):
+        low = max(1, round(defender.max_hp * 0.15))
+        high = max(low, round(defender.max_hp * 0.30))
+        return random.randint(low, high)
 
       
     def current_hp(self, participant):
