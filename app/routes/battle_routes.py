@@ -17,39 +17,43 @@ def build_battle(battle_data, pokemon, rival):
     return Battle([participant1, participant2], turns, winner)
 
 def battle_in_session():
-    batalla = session.get("batalla")
-    if not batalla:
+    battle = session.get("batalla")
+    if not battle:
         return None
     
-    pokemon = POKEMON_SERVICE.get_pokemon_by_id(batalla["pokemon"])
-    pokemon_rival = POKEMON_SERVICE.get_pokemon_by_id(batalla["rival"])
+    pokemon = POKEMON_SERVICE.get_pokemon_by_id(battle["pokemon"])
+    pokemon_rival = POKEMON_SERVICE.get_pokemon_by_id(battle["rival"])
     
     if pokemon is None or pokemon_rival is None:
         session.pop("batalla", None)
         return None
 
-    return pokemon, pokemon_rival, build_battle(batalla, pokemon, pokemon_rival)
+    pokemon.moves = [pokemon.moves[i] for i in battle["ataques_pokemon"]]
+
+    pokemon_rival.moves = [pokemon_rival.moves[i] for i in battle["ataques_rival"]]
+
+    return pokemon, pokemon_rival, build_battle(battle, pokemon, pokemon_rival)
 
 @battle_bp.route('/', methods=["GET", "POST"])
 @login_requerido    
 def battle():
 
-    battle_data, pokemon, pokemon_rival, battle = battle_in_session()
-    if battle_in_session() is None:
+    battle_data = battle_in_session()
+    if battle_data is None:
         return redirect(url_for('pokemon.listadoPokemon'))
     
-    battle_data, pokemon, pokemon_rival, battle = battle_in_session()
+    pokemon, pokemon_rival, battle = battle_data
 
     if request.method == "POST":
         chosen_attack = request.form.get("ataque")
-        play_turn(battle_data, battle, chosen_attack)
+        play_turn(battle, chosen_attack)
         
 
-    ataques = [pokemon.moves[i] for i in battle_data["ataques"]]
+    ataques = [move for move in battle.participants[0].pokemon.moves]
 
     return render_template('battle.html', pokemon=pokemon,
-                           pokemon_rival=pokemon_rival, ataques=ataques)
+                           pokemon_rival=pokemon_rival, ataques=ataques, battle=battle)
 
 
-def play_turn(data, battle, attack):
-    pass
+def play_turn(battle, move):
+    battle.attack(move)

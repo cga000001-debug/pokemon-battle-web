@@ -22,11 +22,11 @@ def listadoPokemon():
             error = "Pokemon no encontrado."
         else:
             rival = random.choice([p for p in POKEMON_SERVICE.get_all_pokemons() if p.id != elegido.id])
-            total = len(elegido.moves)
             session["batalla"] = {
                 "pokemon": elegido.id,
                 "rival": rival.id,
-                "ataques": random.sample(range(total), min(4, total))
+                "ataques_pokemon": random.sample(range(len(elegido.moves)), min(4, len(elegido.moves))),
+                "ataques_rival": random.sample(range(len(rival.moves)), min(4,len(rival.moves)))
             }
             return redirect(url_for('battle.battle'))
 

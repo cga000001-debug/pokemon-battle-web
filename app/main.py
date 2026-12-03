@@ -1,5 +1,5 @@
 import os
-from flask import Flask
+from flask import Flask, session
 from app.routes.pokemon_routes import pokemon_bp
 from app.routes.user_routes import user_bp
 from app.routes.battle_routes import battle_bp
@@ -18,6 +18,11 @@ Session(app)
 app.register_blueprint(user_bp, url_index="/user")
 app.register_blueprint(pokemon_bp, url_prefix="/pokemons")
 app.register_blueprint(battle_bp, url_prefix="/battle")
+
+@app.route('/sessionClear')
+def sessionClear():
+    session.clear()
+    return "SESSION CLEARED"
 
 if __name__ == '__main__':
     app.run(debug=True, port=8080) 

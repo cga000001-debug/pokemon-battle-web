@@ -16,13 +16,16 @@ class Battle():
             raise BattleIsOver()
 
         user = self.participants[0]
-        move_user = next((m for m in user.moves if m.name == move_name ), None)
+        move_user = next(
+            (m for m in user.pokemon.moves if m.name == move_name),
+            None
+        )
+
         if move_user is None:
             raise InvalidMoveError();
 
         rival = self.participants[1]
         
-
         self.execute_attack(0,1, move_user)
 
         if not self.is_over():
@@ -35,7 +38,7 @@ class Battle():
         defender = self.participants[defender_num]
 
         hit = move.accuracy is None or move.accuracy>= 0.5 
-        damage = self.calculate_damage(defender) if hit else 0
+        damage = self.calculate_damage(defender, move) if hit else 0
         remaining_hp = max(0, self.current_hp(defender) - damage)
 
         turno = Turn(number=len(self.turns) + 1, attacker=attacker_num, move=move, hit=hit, damage=damage, remaining_hp=remaining_hp)
@@ -45,17 +48,17 @@ class Battle():
             self.winner = attacker_num
 
     @staticmethod
-    def calculate_damage(defender):
-        low = max(1, round(defender.max_hp * 0.15))
-        high = max(low, round(defender.max_hp * 0.30))
+    def calculate_damage(defender, move):
+        low = max(1, round(defender.max_hp * move.power / 100 * 0.15))
+        high = max(low, round(defender.max_hp * move.power/ 100 * 0.30))
         return random.randint(low, high)
 
       
-    def current_hp(self, participant):
+    def current_hp(self, participant_num):
         for t in reversed(self.turns):
-            if (t.attacker != self.participants):
+            if t.attacker != participant_num:
                 return t.remaining_hp
-        return self.participants[participant].max_hp
+        return self.participants[participant_num].max_hp
     
     def is_over(self):
         return self.winner is not None
@@ -65,7 +68,7 @@ class Battle():
 
     def to_dict(self):
         return {
-            "participants": [ p.to_dict for p in self.participants],
+            "participants": [ p.to_dict() for p in self.participants],
             "turns": [asdict(t) for t in self.turns],
             "winner": self.winner
         }
