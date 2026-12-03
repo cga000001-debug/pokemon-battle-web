@@ -64,40 +64,37 @@
                 </article>
 
             </div>
-        <section class="battle__moves">
-             <h2>Ataques de {{ pokemon.name | capitalize }}</h2>
+            <section class="battle__moves">
+                <h2>Ataques de {{ pokemon.name | capitalize }}</h2>
 
-             <div class="battle__moves-grid">
+                <form method="post" action="{{ url_for('battle.battle') }}" class="battle__moves-grid">
+                    {% for ataque in ataques %}
+                        <button type="submit" name="move" value="{{ ataque.name }}"
+                                class="battle__move" {% if battle.is_over() %}disabled{% endif %}>
+                            <strong>{{ ataque.name | capitalize }}</strong>
+                            <span class="type type--{{ ataque.type }}">{{ ataque.type | capitalize }}</span>
+                            <span>Potencia: {{ ataque.power if ataque.power is not none else '-' }}</span>
+                            <span>Precisión: {{ ataque.accuracy if ataque.accuracy is not none else '-' }}</span>
+                        </button>
+                    {% endfor %}
+                </form>
+            </section>
 
-                {% for ataque in ataques %}
-
-                    <div class="battle__move">
-
-                        <h3>{{ ataque.name | capitalize }}</h3>
-
-                        <span class="type type--{{ ataque.type }}">
-                            {{ ataque.type | capitalize }}
-                        </span>
-
-                        <p>
-                            Potencia:
-                            {{ ataque.power if ataque.power is not none else '-' }}
-                        </p>
-
-                        <p>
-                            Precisión:
-                            {{ ataque.accuracy if ataque.accuracy is not none else '-' }}
-                        </p>
-
-                    </div>
-
-                {% endfor %}
-
-        </div>
-
-        </section>
+            <section class="battle__log">
+                <h2>Registro de la batalla</h2>
+                {% if log %}
+                    <ul>
+                        {% for line in log %}
+                            <li>{{ line }}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="empty">Elige un ataque para empezar.</p>
+                {% endif %}
+            </section>
     {% endif %}
 
+    
     </section>
             
 {% endblock %}
