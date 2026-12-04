@@ -3,98 +3,83 @@
 {% block title %}Battle{% endblock %}
 
 {% block content %}
+{% set user = battle.participants[0] %}
+{% set cpu = battle.participants[1] %}
 
-    <section class="battle">
-        <h1>Batalla Pokemon</h1>
-        
-        {% if error %}
-            <p class="empty">{{ error }}</p>
+<section class="battle">
+    <h1>Batalla Pokémon</h1>
+    <h2>Entrenador: {{ user.trainer }}</h2>
 
-        {% elif pokemon %}
+    {% for message in get_flashed_messages() %}
+        <p class="form_error">{{ message }}</p>
+    {% endfor %}
 
-            <h2>Entrenador: {{ trainer }}</h2>
+    <div class="battle__arena">
+        <article class="battle__pokemon">
+            <h2>{{ pokemon.name | capitalize }}</h2>
+            <img src="{{ pokemon.sprites.front_default }}" alt="{{ pokemon.name }}" class="battle__img">
+            <ul class="types">
+                {% for t in pokemon.types %}
+                <li class="type type--{{ t }}">{{ t | capitalize }}</li>
+                {% endfor %}
+            </ul>
+            <p class="PS">PS: <strong>{{ battle.current_hp(0) }} / {{ user.max_hp }}</strong></p>
+            {% for stat in pokemon.stats %}
+            <p>{{ stat.name | capitalize }}: <strong>{{ stat.value }}</strong></p>
+            {% endfor %}
+        </article>
 
-            <div class="battle__arena">
-                <article class="battle__pokemon">
-                    <h2>{{ pokemon.name | capitalize }}</h2>
+        <div class="battle__vs">VS</div>
 
-                    <img src="{{ pokemon.sprites.back_default }}" alt="{{ pokemon.name }}" class="battle__img">
+        <article class="battle__pokemon">
+            <h2>{{ pokemon_rival.name | capitalize }}</h2>
+            <img src="{{ pokemon_rival.sprites.front_default }}" alt="{{ pokemon_rival.name }}" class="battle__img">
+            <ul class="types">
+                {% for t in pokemon_rival.types %}
+                <li class="type type--{{ t }}">{{ t | capitalize }}</li>
+                {% endfor %}
+            </ul>
+            <p class="PS">PS: <strong>{{ battle.current_hp(1) }} / {{ cpu.max_hp }}</strong></p>
+            {% for stat in pokemon_rival.stats %}
+            <p>{{ stat.name | capitalize }}: <strong>{{ stat.value }}</strong></p>
+            {% endfor %}
+        </article>
+    </div>
 
-                    <ul class="types">
-                        {% for t in pokemon.types %}
-                        <li class="type type--{{ t }}">{{ t | capitalize }}</li>
-                        {% endfor %}
-                    </ul>
+    {% if battle.is_over() %}
+        <section class="battle__result">
+            <h2>Ganador: {{ battle.participants[battle.winner].pokemon.name | capitalize }}
+                ({{ battle.participants[battle.winner].trainer }})</h2>
 
-                    <div class="battle__stats">
-                        <h3>Estadísticas</h3>
-                        {% for stat in pokemon.stats %}
-                        <p>
-                            {{ stat.name | capitalize }}:
-                            <strong>{{ stat.value }}</strong>
-                        </p>
-                        {% endfor %}
-                    </div>
-                </article>
-
-               <div class="battle__vs">
-                VS
-                </div>
-
-                <article class="battle__pokemon">
-                    <h2>{{ pokemon_rival.name | capitalize }}</h2>
-
-                    <img src="{{ pokemon_rival.sprites.back_default }}" alt="{{ pokemon_rival.name }}" class="battle__img">
-
-                    <ul class="types">
-                        {% for t in pokemon_rival.types %}
-                        <li class="type type--{{ t }}">{{ t | capitalize }}</li>
-                        {% endfor %}
-                    </ul>
-
-                    <div class="battle__stats">
-                        <h3>Estadísticas</h3>
-                        {% for stat in pokemon_rival.stats %}
-                        <p>
-                            {{ stat.name | capitalize }}:
-                            <strong>{{ stat.value }}</strong>
-                        </p>
-                        {% endfor %}
-                    </div>
-                </article>
-
-            </div>
-            <section class="battle__moves">
-                <h2>Ataques de {{ pokemon.name | capitalize }}</h2>
-
-                <form method="post" action="{{ url_for('battle.battle') }}" class="battle__moves-grid">
-                    {% for ataque in ataques %}
-                        <button type="submit" name="move" value="{{ ataque.name }}"
-                                class="battle__move" {% if battle.is_over() %}disabled{% endif %}>
-                            <strong>{{ ataque.name | capitalize }}</strong>
-                            <span class="type type--{{ ataque.type }}">{{ ataque.type | capitalize }}</span>
-                            <span>Potencia: {{ ataque.power if ataque.power is not none else '-' }}</span>
-                            <span>Precisión: {{ ataque.accuracy if ataque.accuracy is not none else '-' }}</span>
-                        </button>
-                    {% endfor %}
-                </form>
-            </section>
-
-            <section class="battle__log">
-                <h2>Registro de la batalla</h2>
-                {% if log %}
-                    <ul>
-                        {% for line in log %}
-                            <li>{{ line }}</li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <p class="empty">Elige un ataque para empezar.</p>
-                {% endif %}
-            </section>
+            <form method="post" action="{{ url_for('pokemon.listadoPokemon') }}">
+                <input type="hidden" name="pokemon" value="{{ pokemon.name }}">
+                <button type="submit" class="btn btn--primary">Nueva batalla</button>
+            </form>
+            <a href="{{ url_for('pokemon.listadoPokemon') }}" class="btn">Volver al listado</a>
+        </section>
+    {% else %}
+        <section class="battle__moves">
+            <h2>Ataques de {{ pokemon.name | capitalize }}</h2>
+            <form method="post" class="battle__moves-grid">
+                {% for ataque in ataques %}
+                <button type="submit" name="ataque" value="{{ ataque.name }}" class="battle__move">
+                    <h3>{{ ataque.name | capitalize }}</h3>
+                    <span class="type type--{{ ataque.type }}">{{ ataque.type | capitalize }}</span>
+                    <p>Potencia: {{ ataque.power if ataque.power is not none else '-' }} | 
+                       Precisión: {{ ataque.accuracy if ataque.accuracy is not none else '-' }}</p>
+                </button>
+                {% endfor %}
+            </form>
+        </section>
     {% endif %}
 
-    
+    <section class="battle__log">
+        <h2>Registro</h2>
+        <ul>
+            {% for line in battle.log() | reverse %}
+            <li>{{ line }}</li>
+            {% endfor %}
+        </ul>
     </section>
-            
+</section>
 {% endblock %}
